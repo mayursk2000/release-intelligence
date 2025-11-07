@@ -1,20 +1,24 @@
 import re
 from typing import Dict, List
 from datetime import datetime
-from config import Config
 from github_client import GitHubClient
 from bedrock_client import BedrockClient
+from config import Config
 
 class ReleaseAnalyzer:
-    def __init__(self):
-        self.github = GitHubClient()
+    def __init__(self, github_token: str = None):
+        """Initialize with optional GitHub token"""
+        self.github = GitHubClient(token=github_token)
         self.bedrock = BedrockClient()
         
-    def analyze_repository(self, repo_url: str, days_back: int = 7) -> Dict:
+    def analyze_repository(self, repo_url: str, days_back: int = 7, style: str = "professional") -> Dict:
         """Complete analysis of repository changes"""
         
         # Fetch repository data
         repo_data = self.github.fetch_repo_data(repo_url, days_back)
+        
+        if 'error' in repo_data:
+            return repo_data
         
         if not repo_data['commits'] and not repo_data['prs']:
             return {
@@ -25,8 +29,8 @@ class ReleaseAnalyzer:
         # Perform analyses
         analyses = {
             'repo_data': repo_data,
-            'release_notes': self.bedrock.generate_release_notes(repo_data),
-            'breaking_changes': self.bedrock.detect_breaking_changes(repo_data),
+            'release_notes': self.bedrock.generate_release_notes(repo_data, style),
+            'breaking_changes': self.detect_enhanced_breaking_changes(repo_data),  # Use enhanced method
             'security': self.bedrock.analyze_security(repo_data),
             'version': self.bedrock.suggest_version(
                 repo_data, 
@@ -160,3 +164,178 @@ class ReleaseAnalyzer:
                     categories['other'] += 1
         
         return categories
+    
+    def detect_enhanced_breaking_changes(self, repo_data: Dict) -> Dict:
+        """Enhanced detection of breaking changes with detailed analysis"""
+        
+        breaking_indicators = []
+        
+        # Patterns to detect breaking changes
+        breaking_patterns = {
+            'critical': [
+                r'BREAKING[\s:-]',
+                r'incompatible\s+change',
+                r'no\s+longer\s+supported',
+                r'removed\s+support',
+            ],
+            'major': [
+                r'deprecated',
+                r'renamed\s+to',
+                r'moved\s+to',
+                r'changed\s+from.*to',
+                r'parameter.*required',
+            ],
+            'minor': [
+                r'will\s+be\s+deprecated',
+                r'legacy',
+                r'obsolete',
+            ]
+        }
+        
+        # Check PRs for breaking changes
+        for pr in repo_data.get('prs', []):
+            pr_text = f"{pr.get('title', '')} {pr.get('body', '')}".lower()
+            labels = [label.lower() for label in pr.get('labels', [])]
+            
+            severity = None
+            
+            # Check labels first
+            if any(label in ['breaking', 'breaking-change', 'bc'] for label in labels):
+                severity = 'Major'
+            
+            # Check content with patterns
+            for sev, patterns in breaking_patterns.items():
+                for pattern in patterns:
+                    if re.search(pattern, pr_text, re.IGNORECASE):
+                        if sev == 'critical':
+                            severity = 'Critical'
+                        elif sev == 'major' and severity != 'Critical':
+                            severity = 'Major'
+                        elif sev == 'minor' and not severity:
+                            severity = 'Minor'
+            
+            if severity:
+                breaking_indicators.append({
+                    'source': f"PR #{pr['number']}",
+                    'title': pr['title'],
+                    'body': pr.get('body', '')[:200],
+                    'severity': severity,
+                    'type': 'pr',
+                    'url': f"https://github.com/{repo_data['repo_info']['full_name']}/pull/{pr['number']}"
+                })
+        
+        # Check commits for breaking changes
+        for commit in repo_data.get('commits', [])[:50]:
+            commit_msg = commit.get('commit', {}).get('message', '').lower()
+            
+            severity = None
+            
+            for sev, patterns in breaking_patterns.items():
+                for pattern in patterns:
+                    if re.search(pattern, commit_msg, re.IGNORECASE):
+                        if sev == 'critical':
+                            severity = 'Critical'
+                        elif sev == 'major' and severity != 'Critical':
+                            severity = 'Major'
+                        elif sev == 'minor' and not severity:
+                            severity = 'Minor'
+            
+            if severity:
+                breaking_indicators.append({
+                    'source': f"Commit {commit['sha'][:7]}",
+                    'title': commit_msg.split('\n')[0][:100],
+                    'body': commit_msg[:200],
+                    'severity': severity,
+                    'type': 'commit',
+                    'url': commit['html_url']
+                })
+        
+        # If no breaking changes found
+        if not breaking_indicators:
+            return {
+                'has_breaking': False,
+                'count': 0,
+                'changes': [],
+                'summary': 'No breaking changes detected - Safe to deploy!'
+            }
+        
+        # Analyze breaking changes with AI for more details
+        detailed_changes = self.bedrock.analyze_breaking_changes_details(breaking_indicators, repo_data)
+        
+        # If Bedrock analysis fails, use fallback
+        if not detailed_changes or 'error' in detailed_changes:
+            detailed_changes = self.create_fallback_breaking_analysis(breaking_indicators)
+        
+        return detailed_changes
+    
+    def create_fallback_breaking_analysis(self, indicators: List[Dict]) -> Dict:
+        """Create fallback breaking change analysis when AI fails"""
+        
+        changes = []
+        
+        for idx, indicator in enumerate(indicators):
+            severity = indicator.get('severity', 'Major')
+            
+            # Determine impact score based on severity
+            impact_scores = {'Critical': 9, 'Major': 6, 'Minor': 3}
+            impact = impact_scores.get(severity, 5)
+            
+            # Create detailed change object
+            change = {
+                'title': indicator['title'],
+                'description': f"Breaking change detected in {indicator['source']}. {indicator.get('body', '')}",
+                'severity': severity,
+                'impact_score': impact,
+                'category': self.categorize_breaking_change(indicator['title']),
+                'affected_users': '50-75' if severity == 'Critical' else '25-50' if severity == 'Major' else '10-25',
+                'affected_files': 'Multiple files may be affected',
+                'migration_effort': 'High' if severity == 'Critical' else 'Medium' if severity == 'Major' else 'Low',
+                'migration_steps': [
+                    f"Review changes in {indicator['source']}",
+                    "Update your code to accommodate the changes",
+                    "Test thoroughly before deploying",
+                    "Consider gradual rollout"
+                ],
+                'before_code': "// Review the original implementation",
+                'after_code': "// Update to new implementation",
+                'language': 'javascript',
+                'auto_fix_available': False,
+                'related_changes': [indicator['source']],
+                'source_url': indicator.get('url', '#')
+            }
+            
+            changes.append(change)
+        
+        # Count by severity
+        critical = len([c for c in changes if c['severity'] == 'Critical'])
+        major = len([c for c in changes if c['severity'] == 'Major'])
+        minor = len([c for c in changes if c['severity'] == 'Minor'])
+        
+        summary = f"Found {critical} critical, {major} major, and {minor} minor breaking changes"
+        
+        return {
+            'has_breaking': True,
+            'count': len(changes),
+            'summary': summary,
+            'changes': changes,
+            'severity_breakdown': {
+                'critical': critical,
+                'major': major,
+                'minor': minor
+            }
+        }
+    
+    def categorize_breaking_change(self, title: str) -> str:
+        """Categorize breaking change based on title"""
+        title_lower = title.lower()
+        
+        if any(word in title_lower for word in ['api', 'endpoint', 'route', 'method']):
+            return 'API'
+        elif any(word in title_lower for word in ['database', 'db', 'schema', 'migration']):
+            return 'Database'
+        elif any(word in title_lower for word in ['config', 'env', 'settings']):
+            return 'Configuration'
+        elif any(word in title_lower for word in ['dependency', 'package', 'library', 'version']):
+            return 'Dependencies'
+        else:
+            return 'Other'

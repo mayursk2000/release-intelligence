@@ -51,3 +51,26 @@ class Config:
         r'reduce[sd]?\s+(?:time|memory)',
         r'\d+%\s+(?:faster|improvement)',
     ]
+
+
+class SecurityConfig:
+    # Token validation
+    MIN_TOKEN_LENGTH = 40
+    TOKEN_PREFIX = 'ghp_'
+    
+    # Session management
+    SESSION_TIMEOUT_MINUTES = 60
+    
+    # Rate limiting per user
+    MAX_ANALYSES_PER_HOUR = 100
+    
+    @staticmethod
+    def validate_token_format(token: str) -> bool:
+        """Basic token format validation"""
+        if not token:
+            return False
+        if len(token) < SecurityConfig.MIN_TOKEN_LENGTH:
+            return False
+        if not token.startswith(SecurityConfig.TOKEN_PREFIX):
+            return False
+        return True

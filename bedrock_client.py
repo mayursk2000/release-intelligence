@@ -2,6 +2,8 @@ import json
 import boto3
 from typing import Dict, Optional
 from config import Config
+from typing import List, Dict
+
 
 class BedrockClient:
     def __init__(self):
@@ -310,3 +312,225 @@ Format as markdown with clear sections and code blocks."""
                 f"  Changes: +{pr.get('additions', 0)} -{pr.get('deletions', 0)}\n"
             )
         return '\n'.join(summary)
+    
+# Add this enhanced method to BedrockClient class
+
+    def detect_breaking_changes_enhanced(self, repo_data: Dict) -> Dict:
+        """Enhanced breaking change detection with detailed analysis"""
+        
+        # Collect potential breaking changes
+        potential_breaking = []
+        
+        # Check PRs for breaking indicators
+        for pr in repo_data['prs']:
+            labels = [label.lower() for label in pr.get('labels', [])]
+            title_body = (pr['title'] + ' ' + pr.get('body', '')).lower()
+            
+            # Check labels
+            if any(label in ['breaking', 'breaking-change', 'major', 'bc'] for label in labels):
+                potential_breaking.append({'type': 'pr', 'data': pr, 'confidence': 'high'})
+            # Check content
+            elif any(word in title_body for word in ['breaking', 'removed', 'deleted', 'deprecated', 'renamed']):
+                potential_breaking.append({'type': 'pr', 'data': pr, 'confidence': 'medium'})
+        
+        # Check commits
+        for commit in repo_data['commits'][:50]:
+            message = commit['commit']['message'].lower()
+            
+            if any(pattern in message for pattern in ['breaking:', 'breaking change', 'bc:', 'removed', 'deleted']):
+                potential_breaking.append({'type': 'commit', 'data': commit, 'confidence': 'high'})
+        
+        if not potential_breaking:
+            return {'has_breaking': False, 'changes': [], 'summary': 'No breaking changes detected'}
+        
+        # Analyze with enhanced prompt
+        prompt = f"""Analyze these changes for breaking changes that would affect users.
+        Provide DETAILED analysis for each breaking change.
+
+        Changes to analyze:
+        {json.dumps(potential_breaking[:15], indent=2)}
+
+        For EACH breaking change, provide:
+        1. A clear, specific title
+        2. Detailed description of what changed
+        3. Severity: Critical (breaks compilation/runtime), Major (breaks functionality), Minor (deprecation)
+        4. Impact score (1-10)
+        5. Category: API, Database, Configuration, Dependencies, Other
+        6. Estimated percentage of users affected
+        7. Migration effort: Low/Medium/High
+        8. Specific migration steps (list)
+        9. Before and after code examples
+        10. Whether an automated fix is possible
+        11. Related files that might be affected
+
+        Format as JSON:
+        {{
+            "has_breaking": true,
+            "count": number,
+            "summary": "overall summary",
+            "changes": [
+                {{
+                    "title": "Specific title of the breaking change",
+                    "description": "Detailed description",
+                    "severity": "Critical|Major|Minor",
+                    "impact_score": 1-10,
+                    "category": "API|Database|Configuration|Dependencies|Other",
+                    "affected_users": percentage,
+                    "affected_files": "number or list",
+                    "migration_effort": "Low|Medium|High",
+                    "migration_steps": ["step1", "step2", ...],
+                    "before_code": "// example before",
+                    "after_code": "// example after",
+                    "language": "javascript|python|java|etc",
+                    "auto_fix_available": true/false,
+                    "auto_fix_script": "script if available",
+                    "related_changes": ["PR #123", "Commit abc123"]
+                }}
+            ]
+        }}"""
+
+        response = self.call_model(prompt, temperature=0.1)
+            
+        try:
+                result = json.loads(response)
+                
+                # Enhance the results
+                for change in result.get('changes', []):
+                    # Add default values if missing
+                    change.setdefault('impact_score', 5)
+                    change.setdefault('category', 'Other')
+                    change.setdefault('affected_files', 'Unknown')
+                    change.setdefault('migration_steps', [])
+                    change.setdefault('auto_fix_available', False)
+                    
+                return result
+                
+        except:
+                # Fallback response
+                return {
+                    'has_breaking': True,
+                    'count': len(potential_breaking),
+                    'summary': 'Breaking changes detected - manual review recommended',
+                    'changes': [
+                        {
+                            'title': f"Potential breaking change in {item['data'].get('title', 'commit')}",
+                            'description': 'Review required',
+                            'severity': 'Major',
+                            'impact_score': 5,
+                            'category': 'Other',
+                            'affected_users': 'Unknown',
+                            'migration_effort': 'Medium'
+                        }
+                        for item in potential_breaking[:5]
+                    ]
+                }
+    # Add this method to BedrockClient class
+
+    def analyze_breaking_changes_details(self, indicators: List[Dict], repo_data: Dict) -> Dict:
+        """Analyze breaking change indicators for detailed information"""
+        
+        if not indicators:
+            return {
+                'has_breaking': False,
+                'count': 0,
+                'changes': [],
+                'summary': 'No breaking changes detected'
+            }
+        
+        # Prepare context for better analysis
+        repo_context = f"""
+        Repository: {repo_data['repo_info'].get('full_name', 'Unknown')}
+        Language: {repo_data['repo_info'].get('language', 'Unknown')}
+        Total commits analyzed: {len(repo_data.get('commits', []))}
+        Total PRs analyzed: {len(repo_data.get('prs', []))}
+        """
+        
+        prompt = f"""Analyze these potential breaking changes and provide detailed information for each.
+
+    Repository Context:
+    {repo_context}
+
+    Potential Breaking Changes:
+    {json.dumps(indicators[:10], indent=2)}
+
+    For EACH breaking change, provide detailed analysis:
+
+    1. Clear, actionable title
+    2. Detailed description of the impact
+    3. Confirm or adjust severity (Critical/Major/Minor)
+    4. Impact score (1-10, where 10 is highest impact)
+    5. Category (API/Database/Configuration/Dependencies/Other)
+    6. Estimated % of users affected
+    7. Number or list of affected files
+    8. Migration effort (Low/Medium/High)
+    9. Step-by-step migration instructions
+    10. Before and after code examples (if applicable)
+    11. Whether automated fix is possible
+
+    Return a JSON object with this structure:
+    {{
+        "has_breaking": true,
+        "count": <number>,
+        "summary": "<overall summary>",
+        "severity_breakdown": {{
+            "critical": <count>,
+            "major": <count>,
+            "minor": <count>
+        }},
+        "changes": [
+            {{
+                "title": "<specific title>",
+                "description": "<detailed description>",
+                "severity": "Critical|Major|Minor",
+                "impact_score": <1-10>,
+                "category": "API|Database|Configuration|Dependencies|Other",
+                "affected_users": "<percentage or range>",
+                "affected_files": "<number or description>",
+                "migration_effort": "Low|Medium|High",
+                "migration_steps": [
+                    "<step 1>",
+                    "<step 2>",
+                    "<step 3>"
+                ],
+                "before_code": "<code example before change>",
+                "after_code": "<code example after change>",
+                "language": "javascript|python|java|typescript|other",
+                "auto_fix_available": true|false,
+                "auto_fix_script": "<script if available>",
+                "related_changes": ["<related PR or commit>"],
+                "source_url": "<url to PR or commit>"
+            }}
+        ]
+    }}
+
+    IMPORTANT: Always provide complete details for each breaking change. If you can't determine specific details, provide reasonable estimates based on the context."""
+
+        try:
+            response = self.call_model(prompt, model='sonnet', temperature=0.1)
+            result = json.loads(response)
+            
+            # Ensure all required fields are present
+            for change in result.get('changes', []):
+                # Add source URL from indicators
+                for indicator in indicators:
+                    if indicator['title'] in change.get('title', ''):
+                        change['source_url'] = indicator.get('url', '#')
+                        break
+                
+                # Set defaults for missing fields
+                change.setdefault('impact_score', 5)
+                change.setdefault('category', 'Other')
+                change.setdefault('affected_files', 'Unknown')
+                change.setdefault('migration_steps', ['Review changes', 'Update code', 'Test thoroughly'])
+                change.setdefault('before_code', '// Previous implementation')
+                change.setdefault('after_code', '// New implementation')
+                change.setdefault('language', 'javascript')
+                change.setdefault('auto_fix_available', False)
+                change.setdefault('related_changes', [])
+            
+            return result
+            
+        except Exception as e:
+            print(f"Error in Bedrock analysis: {e}")
+            # Return None to trigger fallback
+            return None

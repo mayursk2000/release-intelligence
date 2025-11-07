@@ -5,21 +5,136 @@ import re
 from config import Config
 
 class GitHubClient:
-    def __init__(self):
+    def __init__(self, token: Optional[str] = None):
+        """Initialize with optional token parameter"""
         self.headers = {}
-        if Config.GITHUB_TOKEN:
-            self.headers['Authorization'] = f'token {Config.GITHUB_TOKEN}'
-            print(f"✅ Using GitHub token for authentication")
+        self.token = token
+        
+        if token:
+            self.headers['Authorization'] = f'token {token}'
+            self.authenticated = True
         else:
-            print("⚠️ No GitHub token - rate limits may apply")
+            self.authenticated = False
+        
         self.base_url = "https://api.github.com"
+    
+    def get_user_info(self) -> Dict:
+        """Get authenticated user information"""
+        if not self.token:
+            return {'login': 'Anonymous', 'type': 'Unauthenticated'}
+        
+        url = f"{self.base_url}/user"
+        
+        try:
+            response = requests.get(url, headers=self.headers)
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Also get rate limit info
+                rate_limits = self.check_rate_limits()
+                
+                return {
+                    'login': data.get('login', 'Unknown'),
+                    'name': data.get('name', data.get('login', 'Unknown')),
+                    'type': data.get('type', 'User'),
+                    'public_repos': data.get('public_repos', 0),
+                    'private_repos': data.get('total_private_repos', 0),
+                    'rate_limit_remaining': rate_limits['remaining'] if rate_limits else 'Unknown',
+                    'avatar_url': data.get('avatar_url', ''),
+                    'html_url': data.get('html_url', '')
+                }
+            elif response.status_code == 401:
+                return {'login': 'Invalid Token', 'type': 'Authentication Failed'}
+        except Exception as e:
+            print(f"Error getting user info: {e}")
+        
+        return {'login': 'Anonymous', 'type': 'Error'}
+    
+    def get_user_repositories(self, limit: int = 10) -> List[Dict]:
+        """Get user's accessible repositories"""
+        if not self.token:
+            return []
+        
+        url = f"{self.base_url}/user/repos"
+        params = {
+            'sort': 'updated',
+            'direction': 'desc',
+            'per_page': limit,
+            'type': 'all'  # Get all repos user has access to
+        }
+        
+        try:
+            response = requests.get(url, headers=self.headers, params=params)
+            if response.status_code == 200:
+                repos = response.json()
+                return [
+                    {
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'html_url': repo['html_url'],
+                        'description': repo.get('description', ''),
+                        'private': repo.get('private', False),
+                        'stars': repo.get('stargazers_count', 0)
+                    }
+                    for repo in repos
+                ]
+        except Exception as e:
+            print(f"Error getting user repos: {e}")
+        
+        return []
+    
+    def check_rate_limits(self) -> Dict:
+        """Check current rate limit status"""
+        url = f"{self.base_url}/rate_limit"
+        
+        try:
+            response = requests.get(url, headers=self.headers)
+            if response.status_code == 200:
+                data = response.json()
+                core = data['rate']
+                
+                reset_time = datetime.fromtimestamp(core['reset'])
+                return {
+                    'limit': core['limit'],
+                    'remaining': core['remaining'],
+                    'used': core['used'],
+                    'reset_time': reset_time.strftime('%H:%M:%S')
+                }
+        except Exception as e:
+            print(f"Error checking rate limits: {e}")
+        
+        return None
+    
+    def can_access_repo(self, owner: str, repo: str) -> bool:
+        """Check if user has access to the repository"""
+        url = f"{self.base_url}/repos/{owner}/{repo}"
+        
+        try:
+            response = requests.get(url, headers=self.headers)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('private', False):
+                    print(f"✅ Access granted to private repo: {data['full_name']}")
+                else:
+                    print(f"✅ Accessing public repo: {data['full_name']}")
+                return True
+            elif response.status_code == 404:
+                print(f"❌ Repository not found or no access: {owner}/{repo}")
+                return False
+            elif response.status_code == 403:
+                print(f"❌ Access forbidden: {owner}/{repo}")
+                return False
+                
+        except Exception as e:
+            print(f"❌ Error checking repo access: {e}")
+        
+        return False
     
     def parse_repo_url(self, repo_url: str) -> tuple:
         """Parse GitHub URL to extract owner and repo name"""
-        # Handle various URL formats
         repo_url = repo_url.strip().rstrip('/')
         
-        # Remove .git if present
         if repo_url.endswith('.git'):
             repo_url = repo_url[:-4]
         
@@ -30,8 +145,8 @@ class GitHubClient:
             parts = repo_url.split('/')
         
         if len(parts) >= 2:
-            print(f"📦 Parsed repo: {parts[0]}/{parts[1]}")
             return parts[0], parts[1]
+        
         raise ValueError(f"Invalid repository URL: {repo_url}")
     
     def parse_github_date(self, date_string: str) -> datetime:
