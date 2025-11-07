@@ -1,0 +1,34 @@
+{
+  "repositories": [
+    {
+      "name": "React",
+      "url": "https://github.com/facebook/react",
+      "description": "A declarative, efficient, and flexible JavaScript library for building user interfaces",
+      "category": "frontend"
+    },
+    {
+      "name": "Next.js",
+      "url": "https://github.com/vercel/next.js",
+      "description": "The React Framework for Production",
+      "category": "frontend"
+    },
+    {
+      "name": "TensorFlow",
+      "url": "https://github.com/tensorflow/tensorflow",
+      "description": "An end-to-end open source machine learning platform",
+      "category": "ml"
+    },
+    {
+      "name": "VS Code",
+      "url": "https://github.com/microsoft/vscode",
+      "description": "Visual Studio Code",
+      "category": "tools"
+    },
+    {
+      "name": "Kubernetes",
+      "url": "https://github.com/kubernetes/kubernetes",
+      "description": "Production-Grade Container Scheduling and Management",
+      "category": "infrastructure"
+    }
+  ]
+}
