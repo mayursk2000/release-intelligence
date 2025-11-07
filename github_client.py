@@ -115,19 +115,19 @@ class GitHubClient:
             if response.status_code == 200:
                 data = response.json()
                 if data.get('private', False):
-                    print(f"✅ Access granted to private repo: {data['full_name']}")
+                    print(f" Access granted to private repo: {data['full_name']}")
                 else:
-                    print(f"✅ Accessing public repo: {data['full_name']}")
+                    print(f" Accessing public repo: {data['full_name']}")
                 return True
             elif response.status_code == 404:
-                print(f"❌ Repository not found or no access: {owner}/{repo}")
+                print(f" Repository not found or no access: {owner}/{repo}")
                 return False
             elif response.status_code == 403:
-                print(f"❌ Access forbidden: {owner}/{repo}")
+                print(f" Access forbidden: {owner}/{repo}")
                 return False
                 
         except Exception as e:
-            print(f"❌ Error checking repo access: {e}")
+            print(f" Error checking repo access: {e}")
         
         return False
     
@@ -190,8 +190,8 @@ class GitHubClient:
             'per_page': 100
         }
         
-        print(f"🔍 Fetching commits from {since_str} to {until_str}")
-        print(f"📡 URL: {url}")
+        print(f" Fetching commits from {since_str} to {until_str}")
+        print(f" URL: {url}")
         
         all_commits = []
         page = 1
@@ -202,35 +202,35 @@ class GitHubClient:
             try:
                 response = requests.get(url, headers=self.headers, params=params)
                 
-                print(f"📊 Response status: {response.status_code}")
+                print(f" Response status: {response.status_code}")
                 
                 # Check rate limiting
                 if response.status_code == 403:
                     rate_limit = response.headers.get('X-RateLimit-Remaining', 'Unknown')
                     reset_time = response.headers.get('X-RateLimit-Reset', 'Unknown')
-                    print(f"❌ Rate limited! Remaining: {rate_limit}")
+                    print(f" Rate limited! Remaining: {rate_limit}")
                     if reset_time != 'Unknown':
                         reset_dt = datetime.fromtimestamp(int(reset_time))
-                        print(f"⏰ Reset at: {reset_dt}")
-                    print(f"💡 Add GitHub token to .env file to increase limits")
+                        print(f" Reset at: {reset_dt}")
+                    print(f" Add GitHub token to .env file to increase limits")
                     return all_commits
                 
                 if response.status_code == 404:
-                    print(f"❌ Repository not found: {owner}/{repo}")
+                    print(f" Repository not found: {owner}/{repo}")
                     return []
                 
                 if response.status_code != 200:
-                    print(f"❌ Error: {response.status_code}")
+                    print(f" Error: {response.status_code}")
                     return all_commits
                 
                 commits = response.json()
                 
                 if not commits:
                     if page == 1:
-                        print(f"⚠️ No commits found in date range")
+                        print(f" No commits found in date range")
                     break
                 
-                print(f"✅ Page {page}: Found {len(commits)} commits")
+                print(f" Page {page}: Found {len(commits)} commits")
                 all_commits.extend(commits)
                 page += 1
                 
@@ -238,10 +238,10 @@ class GitHubClient:
                     break
                     
             except Exception as e:
-                print(f"❌ Error fetching commits: {e}")
+                print(f" Error fetching commits: {e}")
                 break
         
-        print(f"📦 Total commits fetched: {len(all_commits)}")
+        print(f" Total commits fetched: {len(all_commits)}")
         return all_commits[:Config.MAX_COMMITS]
     
     def fetch_prs(self, owner: str, repo: str, since: datetime) -> List[Dict]:
@@ -259,13 +259,13 @@ class GitHubClient:
             'per_page': 100
         }
         
-        print(f"🔍 Fetching PRs since {since.strftime('%Y-%m-%dT%H:%M:%SZ')}")
+        print(f" Fetching PRs since {since.strftime('%Y-%m-%dT%H:%M:%SZ')}")
         
         try:
             response = requests.get(url, headers=self.headers, params=params)
             
             if response.status_code != 200:
-                print(f"❌ Error fetching PRs: {response.status_code}")
+                print(f" Error fetching PRs: {response.status_code}")
                 return []
             
             prs = response.json()
@@ -295,11 +295,11 @@ class GitHubClient:
                         if len(merged_prs) >= Config.MAX_PRS:
                             break
             
-            print(f"📦 Total PRs fetched: {len(merged_prs)}")
+            print(f" Total PRs fetched: {len(merged_prs)}")
             return merged_prs
             
         except Exception as e:
-            print(f"❌ Error fetching PRs: {e}")
+            print(f" Error fetching PRs: {e}")
             import traceback
             traceback.print_exc()
             return []
@@ -326,13 +326,13 @@ class GitHubClient:
             
             if response.status_code == 200:
                 data = response.json()
-                print(f"✅ Connected to: {data['full_name']}")
-                print(f"⭐ Stars: {data['stargazers_count']}")
-                print(f"🔀 Default branch: {data['default_branch']}")
-                print(f"📅 Last push: {data.get('pushed_at', 'Unknown')}")
+                print(f" Connected to: {data['full_name']}")
+                print(f" Stars: {data['stargazers_count']}")
+                print(f" Default branch: {data['default_branch']}")
+                print(f" Last push: {data.get('pushed_at', 'Unknown')}")
                 return True
             else:
-                print(f"❌ Cannot access repository: {response.status_code}")
+                print(f" Cannot access repository: {response.status_code}")
                 if response.status_code == 404:
                     print("Repository not found. Check the URL.")
                 elif response.status_code == 403:
@@ -340,7 +340,7 @@ class GitHubClient:
                 return False
                 
         except Exception as e:
-            print(f"❌ Connection error: {e}")
+            print(f" Connection error: {e}")
             return False
     
     def fetch_repo_data(self, repo_url: str, days_back: int = None) -> Dict:
@@ -348,8 +348,8 @@ class GitHubClient:
         if days_back is None:
             days_back = Config.DEFAULT_DAYS_BACK
         
-        print(f"\n🚀 Starting repository analysis...")
-        print(f"📅 Looking back {days_back} days")
+        print(f"\n Starting repository analysis...")
+        print(f" Looking back {days_back} days")
         
         try:
             owner, repo = self.parse_repo_url(repo_url)
@@ -376,7 +376,7 @@ class GitHubClient:
         until = datetime.now(timezone.utc)
         since = until - timedelta(days=days_back)
         
-        print(f"📅 Date range: {since.date()} to {until.date()}")
+        print(f" Date range: {since.date()} to {until.date()}")
         
         # Get repository info
         repo_info = self.get_repo_info(owner, repo)
@@ -392,12 +392,12 @@ class GitHubClient:
         
         # If still no data, try fetching without date filter as fallback
         if not commits and not prs:
-            print("\n⚠️ No data in date range, trying recent activity...")
+            print("\n No data in date range, trying recent activity...")
             commits = self.fetch_recent_commits(owner, repo, limit=20)
             prs = self.fetch_recent_prs(owner, repo, limit=10)
             
             if commits or prs:
-                print("✅ Found recent activity using fallback method")
+                print(" Found recent activity using fallback method")
         
         # Calculate statistics
         contributors = set()
@@ -435,12 +435,12 @@ class GitHubClient:
             response = requests.get(url, headers=self.headers, params=params)
             if response.status_code == 200:
                 commits = response.json()
-                print(f"✅ Found {len(commits)} recent commits")
+                print(f" Found {len(commits)} recent commits")
                 return commits
             else:
-                print(f"❌ Fallback failed: {response.status_code}")
+                print(f" Fallback failed: {response.status_code}")
         except Exception as e:
-            print(f"❌ Error in fallback: {e}")
+            print(f" Error in fallback: {e}")
         
         return []
     
@@ -454,7 +454,7 @@ class GitHubClient:
             'per_page': min(limit, 100)
         }
         
-        print(f"🔍 Fetching {limit} recent PRs (fallback)...")
+        print(f" Fetching {limit} recent PRs (fallback)...")
         
         try:
             response = requests.get(url, headers=self.headers, params=params)
@@ -474,12 +474,12 @@ class GitHubClient:
                             'deletions': 0,
                             'files_changed': 0
                         })
-                print(f"✅ Found {len(merged)} merged PRs")
+                print(f" Found {len(merged)} merged PRs")
                 return merged[:limit]
             else:
-                print(f"❌ Fallback failed: {response.status_code}")
+                print(f" Fallback failed: {response.status_code}")
         except Exception as e:
-            print(f"❌ Error in fallback: {e}")
+            print(f" Error in fallback: {e}")
         
         return []
     
@@ -504,7 +504,7 @@ class GitHubClient:
                     'pushed_at': data['pushed_at']
                 }
         except Exception as e:
-            print(f"❌ Error getting repo info: {e}")
+            print(f" Error getting repo info: {e}")
         
         return {'full_name': f'{owner}/{repo}'}
     
@@ -524,8 +524,8 @@ class GitHubClient:
                     'html_url': data['html_url']
                 }
             elif response.status_code == 404:
-                print(f"ℹ️ No releases found for this repository")
+                print(f" No releases found for this repository")
         except Exception as e:
-            print(f"ℹ️ Could not fetch release info: {e}")
+            print(f" Could not fetch release info: {e}")
         
         return None

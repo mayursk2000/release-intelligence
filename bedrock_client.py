@@ -77,18 +77,18 @@ Instructions:
 6. Include PR numbers where available
 
 Format the output with these sections:
-## 🎯 Release Highlights
+##  Release Highlights
 (2-3 most important changes)
 
-## ✨ New Features
+##  New Features
 
-## 🐛 Bug Fixes
+##  Bug Fixes
 
-## 🔧 Improvements
+##  Improvements
 
-## 📚 Documentation
+##  Documentation
 
-## 👥 Contributors
+##  Contributors
 
 Note: Only include sections that have relevant content. Write in past tense."""
 

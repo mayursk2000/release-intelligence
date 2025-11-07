@@ -11,7 +11,7 @@ class UIComponents:
         """Render application header"""
         st.set_page_config(
             page_title="Release Intelligence Platform",
-            page_icon="🚀",
+            page_icon="",
             layout="wide"
         )
         
@@ -28,7 +28,7 @@ class UIComponents:
         
         col1, col2, col3 = st.columns([1, 3, 1])
         with col2:
-            st.title("🚀 Release Intelligence Platform")
+            st.title(" Release Intelligence Platform")
             st.caption("AI-Powered Release Notes & Change Analysis")
     
     @staticmethod
@@ -83,7 +83,7 @@ class UIComponents:
     def render_release_notes(release_notes: str, repo_name: str):
         """Render release notes with formatting options"""
         
-        st.markdown("### 📝 Generated Release Notes")
+        st.markdown("###  Generated Release Notes")
         
         col1, col2 = st.columns([4, 1])
         
@@ -101,14 +101,14 @@ class UIComponents:
             
             # Download button
             st.download_button(
-                label="📥 Download Markdown",
+                label=" Download Markdown",
                 data=edited_notes,
                 file_name=f"release_notes_{repo_name.replace('/', '_')}_{datetime.now().strftime('%Y%m%d')}.md",
                 mime="text/markdown"
             )
             
             # Copy button
-            if st.button("📋 Copy to Clipboard"):
+            if st.button(" Copy to Clipboard"):
                 st.write("Notes copied!")
                 st.session_state['clipboard'] = edited_notes
     
@@ -117,10 +117,10 @@ class UIComponents:
         """Render breaking changes analysis"""
         
         if not breaking_changes.get('has_breaking'):
-            st.success("✅ No breaking changes detected")
+            st.success(" No breaking changes detected")
             return
         
-        st.warning(f"⚠️ {breaking_changes.get('count', 0)} breaking changes detected")
+        st.warning(f" {breaking_changes.get('count', 0)} breaking changes detected")
         
         changes = breaking_changes.get('changes', [])
         
@@ -147,7 +147,7 @@ class UIComponents:
         """Render security bulletin"""
         
         if not security.get('has_security_fixes'):
-            st.info("ℹ️ No security updates in this release")
+            st.info(" No security updates in this release")
             return
         
         severity_color = {
@@ -159,7 +159,7 @@ class UIComponents:
         
         st.markdown(f"""
         <div class="{severity_color}-box">
-        <h4>🔒 Security Bulletin</h4>
+        <h4> Security Bulletin</h4>
         <p><strong>Severity:</strong> {security.get('severity', 'Unknown')}</p>
         <p><strong>Update Urgency:</strong> {security.get('update_urgency', 'Medium')}</p>
         <p><strong>Fixes:</strong> {security.get('count', 0)} security issues addressed</p>
@@ -200,7 +200,7 @@ class UIComponents:
                 st.plotly_chart(fig, use_container_width=True)
         
         # Statistics summary
-        st.markdown("### 📊 Repository Statistics")
+        st.markdown("###  Repository Statistics")
         
         col1, col2, col3, col4 = st.columns(4)
         
@@ -224,14 +224,14 @@ class UIComponents:
             st.info("No migration guide needed - no breaking changes detected")
             return
         
-        st.markdown("### 🔄 Migration Guide")
+        st.markdown("###  Migration Guide")
         
         # Display in a code-friendly format
         st.markdown(migration_guide)
         
         # Download button for migration guide
         st.download_button(
-            label="📥 Download Migration Guide",
+            label=" Download Migration Guide",
             data=migration_guide,
             file_name=f"migration_guide_{datetime.now().strftime('%Y%m%d')}.md",
             mime="text/markdown"

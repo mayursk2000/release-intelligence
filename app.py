@@ -7,7 +7,7 @@ from typing import Optional, Dict, List
 # Page config
 st.set_page_config(
     page_title="Release Intelligence Platform",
-    page_icon="🚀",
+    page_icon="",
     layout="wide"
 )
 
@@ -58,12 +58,12 @@ def render_authentication_page():
     col1, col2, col3 = st.columns([1, 2, 1])
     
     with col2:
-        st.markdown("# 🚀 Release Intelligence Platform")
+        st.markdown("# Release Intelligence Platform")
         st.markdown("### Authenticate to Continue")
         
         # Info box
         st.info("""
-        🔒 **Why Authentication?**
+         **Why Authentication?**
         - Access your private repositories
         - Higher API rate limits (5000 vs 60 requests/hour)
         - Personalized repository suggestions
@@ -82,7 +82,7 @@ def render_authentication_page():
         col1a, col1b = st.columns(2)
         
         with col1a:
-            if st.button("🔐 Authenticate", type="primary", use_container_width=True):
+            if st.button(" Authenticate", type="primary", use_container_width=True):
                 if github_token:
                     with st.spinner("Validating token..."):
                         valid, user_info = validate_github_token(github_token)
@@ -91,33 +91,33 @@ def render_authentication_page():
                             st.session_state.github_token = github_token
                             st.session_state.authenticated = True
                             st.session_state.user_info = user_info
-                            st.success(f"✅ Welcome, **{user_info['login']}**!")
+                            st.success(f" Welcome, **{user_info['login']}**!")
                             st.balloons()
                             st.rerun()
                         else:
-                            st.error("❌ Invalid token. Please check and try again.")
+                            st.error(" Invalid token. Please check and try again.")
                             if user_info and 'error' in user_info:
                                 st.error(f"Error: {user_info['error']}")
                 else:
                     st.warning("Please enter a GitHub token")
         
         with col1b:
-            if st.button("🚫 Continue Without Token", use_container_width=True):
-                st.warning("⚠️ Limited access: Public repos only, 60 requests/hour limit")
+            if st.button(" Continue Without Token", use_container_width=True):
+                st.warning(" Limited access: Public repos only, 60 requests/hour limit")
                 st.session_state.authenticated = True
                 st.session_state.user_info = {'login': 'Anonymous', 'type': 'Unauthenticated'}
                 st.rerun()
         
         # How to get token
-        with st.expander("📖 How to get a GitHub Token"):
+        with st.expander(" How to get a GitHub Token"):
             st.markdown("""
             ### Quick Steps:
             1. Go to **[GitHub Settings → Tokens](https://github.com/settings/tokens)**
             2. Click **'Generate new token (classic)'**
             3. Give it a descriptive name: `Release Intelligence`
             4. Select these scopes:
-               - ✅ **repo** - Full control of private repositories
-               - ✅ **read:org** - Read org and team membership
+               -  **repo** - Full control of private repositories
+               -  **read:org** - Read org and team membership
             5. Click **'Generate token'** at the bottom
             6. **Copy the token immediately** (you won't see it again!)
             7. Paste it above and click Authenticate
@@ -126,13 +126,13 @@ def render_authentication_page():
             - **repo**: Access commit status, code, issues, pull requests
             - **read:org**: Read organization repositories
             
-            ### 🔒 Security Note:
+            ###  Security Note:
             Your token gives access to your repositories. Keep it secure and never share it!
             """)
         
         # Demo mode
         st.markdown("---")
-        st.markdown("### 🎮 Demo Mode")
+        st.markdown("###  Demo Mode")
         if st.button("Try with Demo Token (Limited)", use_container_width=True):
             st.info("Using demo mode with limited access to public repos only")
             st.session_state.authenticated = True
@@ -146,23 +146,23 @@ def render_analysis_page():
     col1, col2, col3 = st.columns([2, 1, 1])
     
     with col1:
-        st.markdown("# 🚀 Release Intelligence Platform")
+        st.markdown("#  Release Intelligence Platform")
     
     with col2:
         if st.session_state.user_info:
-            st.markdown(f"**👤 {st.session_state.user_info['login']}**")
+            st.markdown(f"** {st.session_state.user_info['login']}**")
             if st.session_state.user_info.get('rate_limit_remaining'):
                 st.caption(f"API: {st.session_state.user_info['rate_limit_remaining']}/5000")
     
     with col3:
-        if st.button("🚪 Logout"):
+        if st.button(" Logout"):
             st.session_state.authenticated = False
             st.session_state.github_token = ""
             st.session_state.user_info = None
             st.rerun()
     
     # Main tabs
-    tab1, tab2, tab3 = st.tabs(["🔍 Analysis", "⚙️ Settings", "📖 Help"])
+    tab1, tab2, tab3 = st.tabs([" Analysis", " Settings", " Help"])
     
     with tab1:
         render_analysis_tab()
@@ -196,7 +196,7 @@ def render_analysis_tab():
         )
     
     # Advanced options
-    with st.expander("⚙️ Advanced Options"):
+    with st.expander(" Advanced Options"):
         col1, col2, col3 = st.columns(3)
         
         with col1:
@@ -213,7 +213,7 @@ def render_analysis_tab():
             include_bots = st.checkbox("Include bot commits", value=False)
     
     # Quick access
-    st.markdown("### 🎯 Quick Access")
+    st.markdown("###  Quick Access")
     
     if st.session_state.github_token:
         # User's repositories
@@ -229,7 +229,7 @@ def render_analysis_tab():
             for idx, repo in enumerate(user_repos[:8]):
                 with cols[idx % 4]:
                     if st.button(
-                        f"{'🔒' if repo['private'] else '📂'} {repo['name'][:15]}",
+                        f"{'' if repo['private'] else ''} {repo['name'][:15]}",
                         key=f"repo_{repo['full_name']}",
                         use_container_width=True,
                         help = f"{(repo.get('description') or '')[:50]}..."
@@ -240,10 +240,10 @@ def render_analysis_tab():
     # Popular repos
     st.markdown("**Popular Repositories:**")
     demo_repos = [
-        ("⚛️ React", "https://github.com/facebook/react"),
-        ("📦 Next.js", "https://github.com/vercel/next.js"),
-        ("🤖 LangChain", "https://github.com/langchain-ai/langchain"),
-        ("⚡ Vite", "https://github.com/vitejs/vite")
+        (" React", "https://github.com/facebook/react"),
+        (" Next.js", "https://github.com/vercel/next.js"),
+        (" LangChain", "https://github.com/langchain-ai/langchain"),
+        (" Vite", "https://github.com/vitejs/vite")
     ]
     
     cols = st.columns(4)
@@ -259,7 +259,7 @@ def render_analysis_tab():
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
         if st.button(
-            "🚀 Generate Release Intelligence",
+            " Generate Release Intelligence",
             type="primary",
             use_container_width=True,
             disabled=not repo_url
@@ -281,11 +281,11 @@ def analyze_repository(repo_url, days_back, style):
     try:
         owner, repo = client.parse_repo_url(repo_url)
     except ValueError as e:
-        st.error(f"❌ Invalid repository URL: {e}")
+        st.error(f" Invalid repository URL: {e}")
         return
     
     if not client.can_access_repo(owner, repo):
-        st.error("❌ Cannot access this repository")
+        st.error(" Cannot access this repository")
         st.error("Please check:")
         st.error("• The repository URL is correct")
         st.error("• Your token has access (for private repos)")
@@ -295,7 +295,7 @@ def analyze_repository(repo_url, days_back, style):
     # Perform analysis
     analyzer = ReleaseAnalyzer(github_token=st.session_state.github_token)
     
-    with st.spinner("🔍 Analyzing repository..."):
+    with st.spinner(" Analyzing repository..."):
         progress = st.progress(0)
         
         progress.progress(20, "Fetching repository data...")
@@ -304,7 +304,7 @@ def analyze_repository(repo_url, days_back, style):
         progress.progress(60, "Analyzing with AI...")
         
         if 'error' in analysis_result:
-            st.error(f"❌ {analysis_result['error']}")
+            st.error(f" {analysis_result['error']}")
             progress.empty()
             return
         
@@ -312,7 +312,7 @@ def analyze_repository(repo_url, days_back, style):
         progress.empty()
         
         st.session_state.analysis_result = analysis_result
-        st.success("✅ Analysis complete!")
+        st.success(" Analysis complete!")
 
 def render_results():
     """Render analysis results"""
@@ -326,12 +326,12 @@ def render_results():
     
     # Results tabs
     tabs = st.tabs([
-        "📝 Release Notes",
-        "⚠️ Breaking Changes",
-        "🔒 Security",
-        "📊 Statistics",
-        "🔄 Migration Guide",
-        "💾 Export"
+        " Release Notes",
+        " Breaking Changes",
+        " Security",
+        " Statistics",
+        " Migration Guide",
+        " Export"
     ])
     
     with tabs[0]:
@@ -370,14 +370,14 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
     """Enhanced breaking changes display with detailed insights"""
     
     if not breaking_changes or not breaking_changes.get('has_breaking'):
-        st.success("✅ No breaking changes detected - Safe to deploy!")
+        st.success(" No breaking changes detected - Safe to deploy!")
         return
     
     # Get changes list
     changes = breaking_changes.get('changes', [])
     
     if not changes:
-        st.warning("⚠️ Breaking changes detected but details unavailable. Please review commits manually.")
+        st.warning(" Breaking changes detected but details unavailable. Please review commits manually.")
         return
     
     # Summary alert with gradient background
@@ -386,7 +386,7 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
     st.markdown(f"""
     <div style="background: linear-gradient(135deg, #FF6B6B 0%, #FFE66D 100%); 
                 padding: 1rem; border-radius: 10px; margin-bottom: 1rem;">
-        <h3 style="color: white; margin: 0;">⚠️ {count} Breaking Change{'s' if count != 1 else ''} Detected</h3>
+        <h3 style="color: white; margin: 0;"> {count} Breaking Change{'s' if count != 1 else ''} Detected</h3>
         <p style="color: white; margin: 0.5rem 0 0 0;">Review required before deployment</p>
     </div>
     """, unsafe_allow_html=True)
@@ -411,7 +411,7 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
                  delta="Low impact" if minor > 0 else "None")
     
     # Filter options
-    st.markdown("### 🔍 Filter Breaking Changes")
+    st.markdown("###  Filter Breaking Changes")
     
     col1, col2, col3 = st.columns(3)
     
@@ -436,7 +436,7 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
         show_migration = st.checkbox("Show migration steps", value=True, key="show_migration")
     
     # Detailed breaking changes
-    st.markdown("### 📋 Detailed Analysis")
+    st.markdown("###  Detailed Analysis")
     
     # Filter and display changes
     displayed_count = 0
@@ -487,12 +487,12 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
                 st.metric("Affected Users", f"{change.get('affected_users', 'Unknown')}")
             
             # Description
-            st.markdown("#### 📝 Description")
+            st.markdown("####  Description")
             cleaned_desc = clean_description(change.get('description', ''))
             st.info(cleaned_desc)
             
             # Impact analysis
-            st.markdown("#### 📊 Impact Analysis")
+            st.markdown("####  Impact Analysis")
             
             col1, col2, col3 = st.columns(3)
             
@@ -519,13 +519,13 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
             
             # Automated fix
             if change.get('auto_fix_available'):
-                st.markdown("#### 🤖 Automated Fix Available")
+                st.markdown("####  Automated Fix Available")
                 
                 fix_script = change.get('auto_fix_script', '# Automated fix script not available')
                 st.code(fix_script, language='bash')
                 
                 st.download_button(
-                    label="📥 Download Fix Script",
+                    label=" Download Fix Script",
                     data=fix_script,
                     file_name=f"fix_{idx+1}.sh",
                     mime="text/plain",
@@ -569,7 +569,7 @@ def clean_description(description: str) -> str:
 
 def render_export_options(analysis: Dict):
     """Render export options"""
-    st.markdown("### 💾 Export Options")
+    st.markdown("###  Export Options")
     
     col1, col2, col3 = st.columns(3)
     
@@ -577,7 +577,7 @@ def render_export_options(analysis: Dict):
         from utils import export_to_markdown
         markdown_content = export_to_markdown(analysis)
         st.download_button(
-            label="📝 Download Markdown",
+            label=" Download Markdown",
             data=markdown_content,
             file_name=f"release_notes_{datetime.now().strftime('%Y%m%d_%H%M')}.md",
             mime="text/markdown",
@@ -587,7 +587,7 @@ def render_export_options(analysis: Dict):
     with col2:
         json_content = json.dumps(analysis, indent=2)
         st.download_button(
-            label="📋 Download JSON",
+            label=" Download JSON",
             data=json_content,
             file_name=f"analysis_{datetime.now().strftime('%Y%m%d_%H%M')}.json",
             mime="application/json",
@@ -595,12 +595,12 @@ def render_export_options(analysis: Dict):
         )
     
     with col3:
-        if st.button("📧 Email Report", use_container_width=True):
+        if st.button(" Email Report", use_container_width=True):
             st.info("Email feature coming soon!")
 
 def render_settings_tab():
     """Render settings tab"""
-    st.markdown("### ⚙️ Settings")
+    st.markdown("###  Settings")
     
     # User preferences
     st.markdown("#### Preferences")
@@ -619,16 +619,16 @@ def render_settings_tab():
     st.markdown("#### Token Management")
     
     if st.session_state.github_token:
-        st.success("✅ Token is active")
-        if st.button("🔄 Refresh Token"):
+        st.success(" Token is active")
+        if st.button(" Refresh Token"):
             st.info("Enter new token in authentication page")
     else:
-        st.warning("⚠️ No token configured")
+        st.warning(" No token configured")
 
 def render_help_tab():
     """Render help tab"""
     st.markdown("""
-    ### 📖 Documentation
+    ###  Documentation
     
     #### What is Release Intelligence Platform?
     An AI-powered tool that analyzes GitHub repositories to automatically generate:

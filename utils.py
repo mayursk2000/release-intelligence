@@ -6,27 +6,27 @@ def load_demo_repos() -> List[Dict]:
     """Load demo repository configurations"""
     return [
         {
-            "name": "⚛️ React",
+            "name": " React",
             "url": "https://github.com/facebook/react",
             "description": "Popular UI library"
         },
         {
-            "name": "📦 Next.js",
+            "name": " Next.js",
             "url": "https://github.com/vercel/next.js",
             "description": "React framework"
         },
         {
-            "name": "💚 Vue",
+            "name": " Vue",
             "url": "https://github.com/vuejs/core",
             "description": "Progressive framework"
         },
         {
-            "name": "🅰️ Angular",
+            "name": " Angular",
             "url": "https://github.com/angular/angular",
             "description": "Platform for web apps"
         },
         {
-            "name": "📱 React Native",
+            "name": " React Native",
             "url": "https://github.com/facebook/react-native",
             "description": "Mobile framework"
         }

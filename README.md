@@ -1,21 +1,20 @@
-# 🚀 Release Intelligence Platform
+#  Release Intelligence Platform
 
 AI-powered release notes generation and change analysis using Amazon Bedrock.
 
 ## Features
 
-- 📝 **Automated Release Notes** - Generate professional release notes from commits and PRs
-- ⚠️ **Breaking Change Detection** - Identify and analyze breaking changes with severity levels
-- 🔒 **Security Analysis** - Detect security fixes and generate security bulletins
-- 📊 **Smart Version Suggestions** - Semantic versioning based on change types
-- 🔄 **Migration Guides** - Auto-generate migration guides for breaking changes
-- 📈 **Analytics Dashboard** - Visualize repository activity and contributor statistics
+-  **Automated Release Notes** - Generate professional release notes from commits and PRs
+-  **Breaking Change Detection** - Identify and analyze breaking changes with severity levels
+-  **Security Analysis** - Detect security fixes and generate security bulletins
+-  **Smart Version Suggestions** - Semantic versioning based on change types
+-  **Migration Guides** - Auto-generate migration guides for breaking changes
 
 ## Quick Start
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.11
 - AWS Account with Bedrock access
 - GitHub account (optional, for higher API limits)
 
