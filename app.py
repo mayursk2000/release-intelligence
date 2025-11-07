@@ -1,5 +1,6 @@
 import streamlit as st
 import json
+import re
 from datetime import datetime
 from typing import Optional, Dict, List
 
@@ -161,18 +162,15 @@ def render_analysis_page():
             st.rerun()
     
     # Main tabs
-    tab1, tab2, tab3, tab4 = st.tabs(["🔍 Analysis", "📊 Dashboard", "⚙️ Settings", "📖 Help"])
+    tab1, tab2, tab3 = st.tabs(["🔍 Analysis", "⚙️ Settings", "📖 Help"])
     
     with tab1:
         render_analysis_tab()
     
     with tab2:
-        render_dashboard_tab()
-    
-    with tab3:
         render_settings_tab()
     
-    with tab4:
+    with tab3:
         render_help_tab()
 
 def render_analysis_tab():
@@ -490,7 +488,8 @@ def render_enhanced_breaking_changes(breaking_changes: Dict):
             
             # Description
             st.markdown("#### 📝 Description")
-            st.info(change.get('description', 'No detailed description available'))
+            cleaned_desc = clean_description(change.get('description', ''))
+            st.info(cleaned_desc)
             
             # Impact analysis
             st.markdown("#### 📊 Impact Analysis")
@@ -552,6 +551,22 @@ def get_severity_icon(severity: str) -> str:
     }
     return icons.get(severity, '⚪')
 
+def clean_description(description: str) -> str:
+    """Clean HTML tags and format description text properly"""
+    if not description:
+        return 'No detailed description available'
+    
+    # Remove HTML tags
+    description = re.sub(r'<[^>]+>', '', description)
+    
+    # Clean up extra whitespace
+    description = re.sub(r'\s+', ' ', description)
+    
+    # Remove "Sourced from" links that may be incomplete
+    description = re.sub(r'Sourced from.*$', '', description)
+    
+    return description.strip()
+
 def render_export_options(analysis: Dict):
     """Render export options"""
     st.markdown("### 💾 Export Options")
@@ -582,17 +597,6 @@ def render_export_options(analysis: Dict):
     with col3:
         if st.button("📧 Email Report", use_container_width=True):
             st.info("Email feature coming soon!")
-
-def render_dashboard_tab():
-    """Render dashboard tab"""
-    st.markdown("### 📊 Analytics Dashboard")
-    
-    if not st.session_state.analysis_result:
-        st.info("Analyze a repository first to see dashboard")
-        return
-    
-    # Dashboard content here
-    st.success("Dashboard with historical analysis coming soon!")
 
 def render_settings_tab():
     """Render settings tab"""

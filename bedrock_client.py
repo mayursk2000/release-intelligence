@@ -39,7 +39,7 @@ class BedrockClient:
             response_body = json.loads(response['body'].read())
             return response_body['content'][0]['text']
         except Exception as e:
-            print(f"Bedrock error: {e}")
+            # Silent error handling - return empty string to trigger fallback
             return ""
     
     def generate_release_notes(self, repo_data: Dict, style: str = "professional") -> str:
@@ -244,8 +244,8 @@ Provide response as JSON:
             return json.loads(response)
         except:
             # Fallback logic
-            import semver
             try:
+                import semver
                 ver = semver.VersionInfo.parse(current_version)
                 if breaking_changes['has_breaking']:
                     new_ver = str(ver.bump_major())
@@ -313,8 +313,6 @@ Format as markdown with clear sections and code blocks."""
             )
         return '\n'.join(summary)
     
-# Add this enhanced method to BedrockClient class
-
     def detect_breaking_changes_enhanced(self, repo_data: Dict) -> Dict:
         """Enhanced breaking change detection with detailed analysis"""
         
@@ -392,39 +390,38 @@ Format as markdown with clear sections and code blocks."""
         response = self.call_model(prompt, temperature=0.1)
             
         try:
-                result = json.loads(response)
+            result = json.loads(response)
+            
+            # Enhance the results
+            for change in result.get('changes', []):
+                # Add default values if missing
+                change.setdefault('impact_score', 5)
+                change.setdefault('category', 'Other')
+                change.setdefault('affected_files', 'Unknown')
+                change.setdefault('migration_steps', [])
+                change.setdefault('auto_fix_available', False)
                 
-                # Enhance the results
-                for change in result.get('changes', []):
-                    # Add default values if missing
-                    change.setdefault('impact_score', 5)
-                    change.setdefault('category', 'Other')
-                    change.setdefault('affected_files', 'Unknown')
-                    change.setdefault('migration_steps', [])
-                    change.setdefault('auto_fix_available', False)
-                    
-                return result
+            return result
                 
         except:
-                # Fallback response
-                return {
-                    'has_breaking': True,
-                    'count': len(potential_breaking),
-                    'summary': 'Breaking changes detected - manual review recommended',
-                    'changes': [
-                        {
-                            'title': f"Potential breaking change in {item['data'].get('title', 'commit')}",
-                            'description': 'Review required',
-                            'severity': 'Major',
-                            'impact_score': 5,
-                            'category': 'Other',
-                            'affected_users': 'Unknown',
-                            'migration_effort': 'Medium'
-                        }
-                        for item in potential_breaking[:5]
-                    ]
-                }
-    # Add this method to BedrockClient class
+            # Fallback response
+            return {
+                'has_breaking': True,
+                'count': len(potential_breaking),
+                'summary': 'Breaking changes detected - manual review recommended',
+                'changes': [
+                    {
+                        'title': f"Potential breaking change in {item['data'].get('title', 'commit')}",
+                        'description': 'Review required',
+                        'severity': 'Major',
+                        'impact_score': 5,
+                        'category': 'Other',
+                        'affected_users': 'Unknown',
+                        'migration_effort': 'Medium'
+                    }
+                    for item in potential_breaking[:5]
+                ]
+            }
 
     def analyze_breaking_changes_details(self, indicators: List[Dict], repo_data: Dict) -> Dict:
         """Analyze breaking change indicators for detailed information"""
@@ -507,6 +504,11 @@ Format as markdown with clear sections and code blocks."""
 
         try:
             response = self.call_model(prompt, model='sonnet', temperature=0.1)
+            
+            # Check if response is empty (API error)
+            if not response:
+                return None
+            
             result = json.loads(response)
             
             # Ensure all required fields are present
@@ -530,7 +532,6 @@ Format as markdown with clear sections and code blocks."""
             
             return result
             
-        except Exception as e:
-            print(f"Error in Bedrock analysis: {e}")
-            # Return None to trigger fallback
+        except Exception:
+            # Silent error - return None to trigger fallback in analyzer
             return None
